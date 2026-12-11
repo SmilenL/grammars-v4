@@ -3996,7 +3996,6 @@ id_fn
 id_
     // Any token is a name, except reserved words and tokens that are not words.
     // Add a new operator or literal token to the excluded set.
-    // CASE and WHEN are names; exclude them for faster parsing.
     : ID
     | ID2
     | DOUBLE_QUOTE_ID
@@ -4008,8 +4007,10 @@ id_
         | AND
         | ANY
         | AS
+        | ASOF
         | BETWEEN
         | BY
+        | CASE
         | CHECK
         | COLUMN
         | CONNECT
@@ -4064,6 +4065,7 @@ id_
         | UNIQUE
         | UPDATE
         | USING
+        | WHEN
         | WHERE
         | WITH
           // not words
@@ -4256,9 +4258,9 @@ expr
     : object_name DOT NEXTVAL
     | expr LSB expr RSB //array access
     | expr COLON expr   //json access
-    // reserved word as path key: v:from, v:a.from
+    // reserved word as path key: v:from
     | expr COLON reserved_word
-    | expr DOT (VALUE | expr | reserved_word)
+    | expr DOT (VALUE | expr)
     | expr COLLATE string
     | case_expression
     | iff_expr
@@ -4296,8 +4298,10 @@ reserved_word
     | AND
     | ANY
     | AS
+    | ASOF
     | BETWEEN
     | BY
+    | CASE
     | CHECK
     | COLUMN
     | CONNECT
@@ -4352,6 +4356,7 @@ reserved_word
     | UNIQUE
     | UPDATE
     | USING
+    | WHEN
     | WHERE
     | WITH
     ;
@@ -4584,9 +4589,8 @@ bracket_expression
     ;
 
 case_expression
-    // searched form first: CASE is also a name
-    : CASE switch_search_condition_section+ (ELSE expr)? END
-    | CASE expr switch_section+ (ELSE expr)? END
+    : CASE expr switch_section+ (ELSE expr)? END
+    | CASE switch_search_condition_section+ (ELSE expr)? END
     ;
 
 switch_search_condition_section
