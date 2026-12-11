@@ -4010,7 +4010,7 @@ id_
         | ASOF // as a name, ASOF JOIN fails in SLL mode
         | BETWEEN
         | BY
-        | CASE // as a name, CASE ... END fails in SLL mode
+        | CASE // as a name, SELECT CASE ... END fails in SLL mode
         | CHECK
         | COLUMN
         | CONNECT
@@ -4065,7 +4065,7 @@ id_
         | UNIQUE
         | UPDATE
         | USING
-        | WHEN // same as CASE
+        | WHEN // Snowflake rejects it as a bare name, like CASE
         | WHERE
         | WITH
         // not words
