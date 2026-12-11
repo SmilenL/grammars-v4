@@ -4,8 +4,8 @@ SELECT f.access, f.over, f.first, f.last, f.view FROM kw_f AS f;
 SELECT f.access, SUM(f.over), SUM(f.last) FROM kw_f AS f GROUP BY f.access;
 SELECT SUM(CASE WHEN f.over BETWEEN f.first AND f.last THEN f.over ELSE 0 END) FROM kw_f AS f;
 
--- A reserved word as a VARIANT path key.
-SELECT f.payload:from::VARCHAR, f.payload:select FROM kw_f AS f;
+-- A keyword as a VARIANT path key.
+SELECT f.payload:first::VARCHAR, f.payload:format FROM kw_f AS f;
 
 -- Keyword names in a semantic view.
 CREATE OR REPLACE SEMANTIC VIEW kw_sv
@@ -23,7 +23,7 @@ CREATE OR REPLACE SEMANTIC VIEW kw_sv
   )
   DIMENSIONS (
     d.view AS d.view,
-    f.origin AS f.payload:from::VARCHAR
+    f.origin AS f.payload:first::VARCHAR
   )
   METRICS (
     f.total_over AS SUM(f.over),
