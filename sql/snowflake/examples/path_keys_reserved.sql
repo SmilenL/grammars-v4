@@ -1,0 +1,3 @@
+-- A reserved word as a VARIANT path key.
+SELECT v:from, v:select::VARCHAR, v:group FROM t;
+SELECT v:start FROM t WHERE v:to > 1;

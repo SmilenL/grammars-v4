@@ -4258,6 +4258,9 @@ expr
     : object_name DOT NEXTVAL
     | expr LSB expr RSB //array access
     | expr COLON expr   //json access
+    // reserved word as path key: v:from
+    // only after a colon: t.FROM stays an error
+    | expr COLON reserved_word
     | expr DOT (VALUE | expr)
     | expr COLLATE string
     | case_expression
@@ -4287,6 +4290,76 @@ expr
     | expr NOT? RLIKE expr
     | expr NOT? (LIKE | ILIKE) ANY LR_BRACKET expr (COMMA expr)* RR_BRACKET (ESCAPE expr)?
     | primitive_expression //Should be latest rule as it's nearly a catch all
+    ;
+
+reserved_word
+    // Same words as the first group in id_. Keep both in sync.
+    : ALL
+    | ALTER
+    | AND
+    | ANY
+    | AS
+    | ASOF
+    | BETWEEN
+    | BY
+    | CASE
+    | CHECK
+    | COLUMN
+    | CONNECT
+    | CREATE
+    | CROSS
+    | CURRENT
+    | DELETE
+    | DIRECTED
+    | DISTINCT
+    | DROP
+    | ELSE
+    | EXCEPT
+    | EXISTS
+    | FALSE
+    | FOR
+    | FROM
+    | FULL
+    | GRANT
+    | GROUP
+    | HAVING
+    | IN
+    | INCREMENT
+    | INNER
+    | INSERT
+    | INTERSECT
+    | INTO
+    | IS
+    | LATERAL
+    | MINUS_
+    | NATURAL
+    | NOT
+    | NULL_
+    | OF
+    | ON
+    | OR
+    | QUALIFY
+    | REVOKE
+    | RLIKE
+    | ROW
+    | ROWS
+    | SAMPLE
+    | SELECT
+    | SET
+    | SOME
+    | START
+    | TABLE
+    | TABLESAMPLE
+    | THEN
+    | TO
+    | TRUE
+    | UNION
+    | UNIQUE
+    | UPDATE
+    | USING
+    | WHEN
+    | WHERE
+    | WITH
     ;
 
 lambda_params
