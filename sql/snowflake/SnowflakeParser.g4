@@ -3993,265 +3993,160 @@ id_fn
     | IDENTIFIER '(' id_ ')'
     ;
 
+// A name. Snowflake lets almost every keyword be a name, so this rule accepts every token except the
+// reserved words (the reserved_word rule) and the tokens that are not words: operators, punctuation,
+// literals, comments, and quoted constants. A new lexer keyword is a name with no edit here. A new token
+// that is not a word must be added to the excluded set.
+//
+// CASE and WHEN are not in the excluded set, so they are names. Snowflake accepts them as names after a
+// dot and in key lists. The parser then needs more lookahead to tell a CASE expression from a column
+// named CASE. To get that speed back, add CASE and WHEN to the excluded set.
 id_
-    //id_ is used for object name. Snowflake is very permissive
-    //so we could use nearly all keyword as object name (table, column etc..)
     : ID
     | ID2
     | DOUBLE_QUOTE_ID
     | DOUBLE_QUOTE_BLANK
-    | keyword
-    | non_reserved_words
-    | object_type_plural
-    | data_type
-    | builtin_function
-    | unary_or_binary_builtin_function
-    | binary_builtin_function
-    | binary_or_ternary_builtin_function
-    | ternary_builtin_function
-    ;
-
-keyword
-    //List here keyword (SnowSQL meaning) allowed as object name
-    // Name of builtin function should be included in specifique section (ie builtin_function)
-    // please add in alphabetic order for easy reading
-    // https://docs.snowflake.com/en/sql-reference/reserved-keywords
-    : ACCOUNT
-    | ACTION
-    | ALERT
-    | AT_KEYWORD
-    | CLUSTER
-    | COMMENT
-    | COMPUTE
-    | CONDITION
-    | COPY_OPTIONS_
-    | DIRECTION
-    | EMAIL
-    | FIRST_VALUE
-    | FLATTEN
-    | FUNCTION
-    | IF
-    | JOB
-    | JOBS
-    | JOIN
-    | KEY
-    | LAG
-    | LANGUAGE
-    | LENGTH
-    | MAX_CONCURRENCY_LEVEL
-    | MODE
-    | NOORDER
-    | ORDER
-    | OUTER
-    | POLICY
-    | POOL
-    | RECURSIVE
-    | REGION
-    | RESTORE
-    | ROLE
-    | ROLLUP
-    | ROW_NUMBER
-    | SEQUENCE
-    | SERVICE
-    | SERVICES
-    | SESSION
-    | SNAPSHOT
-    | SPECIFICATION
-    | STAGE
-    | TAG
-    | TARGET_LAG
-    | TEMP
-    | TIMESTAMP
-    | TYPE
-    | USER
-    | VALUE
-    | VALUES
-    | WAREHOUSE
-    | WAREHOUSE_TYPE
-    // etc
-    ;
-
-non_reserved_words
-    //List here lexer token referenced by rules which is not a keyword (SnowSQL Meaning) and allowed has object name
-    // please add in alphabetic order for easy reading
-    : ACCOUNTADMIN
-    | ACCOUNTS
-    | AES
-    | ALLOW_OVERLAPPING_EXECUTION
-    | ARRAY_AGG
-    | BRANCHES
-    | CA
-    | CHANNELS
-    | CHECKSUM
-    | COLLECTION
-    | COMMENT
-    | CONFIGURATION
-    | CORTEX
-    | DATA
-    | DAYS
-    | DEFINITION
-    | DELTA
-    | DIMENSIONS
-    | DISPLAY_NAME
-    | DOWNSTREAM
-    | DYNAMIC
-    | EDITION
-    | EMAIL
-    | EMPTY_
-    | ENABLED
-    | ERROR_INTEGRATION
-    | EVENT
-    | EXCHANGE
-    | EXCLUDE
-    | EXCLUDING
-    | EXECUTION
-    | EXPIRY_DATE
-    | EXPR
-    | EXTENSION
-    | EXTRACT
-    | FACTS
-    | FILE
-    | FILES
-    | FIRST_NAME
-    | FIRST_VALUE
-    | FREQUENCY
-    | GEO
-    | GLOBAL
-    | HIGH
-    | HOURS
-    | HYBRID
-    | IDENTIFIER
-    | IDENTITY
-    | IMAGE
-    | IMAGES
-    | IMPORTED
-    | INCREMENTAL
-    | INCLUDE
-    | INDEX
-    | INDEXES
-    | INITIALIZE
-    | INPUT
-    | INTERVAL
-    | JAVASCRIPT
-    | LAST_NAME
-    | LAST_QUERY_ID
-    | LEAD
-    | LOCAL
-    | LOCATION
-    | LOW
-    | MAX_CONCURRENCY_LEVEL
-    | MEDIUM
-    | METRIC
-    | METRICS
-    | MIDDLE_NAME
-    | MODE
-    | NAME
-    | NETWORK
-    | NULLIF
-    | NULLS
-    | NVL
-    | OFFSET
-    | OLD
-    | ON_CREATE
-    | ON_ERROR
-    | ON_SCHEDULE
-    | OPTION
-    | ORGADMIN
-    | ORIGIN
-    | OUTBOUND
-    | OUTER
-    | OWNER
-    | PARTITION
-    | PASSWORD
-    | PASSWORD_HISTORY
-    | PASSWORD_LOCKOUT_TIME_MINS
-    | PASSWORD_MAX_AGE_DAYS
-    | PASSWORD_MAX_LENGTH
-    | PASSWORD_MAX_RETRIES
-    | PASSWORD_MIN_AGE_DAYS
-    | PASSWORD_MIN_LENGTH
-    | PASSWORD_MIN_LOWER_CASE_CHARS
-    | PASSWORD_MIN_NUMERIC_CHARS
-    | PASSWORD_MIN_SPECIAL_CHARS
-    | PASSWORD_MIN_UPPER_CASE_CHARS
-    | PATH_
-    | PATTERN
-    | PORT
-    | PRIORITY
-    | PROCEDURE_NAME
-    | PROPERTY
-    | PROVIDER
-    | PUBLIC
-    | QUARTER
-    | QUERY
-    | QUERY_TAG
-    | RANK
-    | RECURSIVE
-    | REFERENCES
-    | REFRESH_MODE
-    | REGIONS
-    | RELATIONSHIPS
-    | RESOURCE
-    | RESOURCES
-    | RESPECT
-    | RESTRICT
-    | RESULT
-    | RETURNS
-    | ROLE
-    | ROUNDING_MODE
-    | ROW_NUMBER
-    | SCALE
-    | SCHEDULE
-    | SECURITYADMIN
-    | SEMANTIC
-    | SOURCE
-    | START_DATE
-    | STATE
-    | STATS
-    | STATUS
-    | SUSPENDED
-    | SYSADMIN
-    | SYSTEM
-    | TAG
-    | TAGS
-    | TARGET_LAG
-    | TIMEZONE
-    | TRANSACTIONS
-    | URL
-    | USERADMIN
-    | USERNAME
-    | VALUE
-    | VALUES
-    | VECTOR
-    | VERSION
-    | VERSIONS
-    | VISIBILITY
-    | VOLUME
-    | WAREHOUSE_SIZE
-    | WAREHOUSE_TYPE
-    | YEAR
-    ;
-
-builtin_function
-    // If there is a lexer entry for a function we also need to add the token here
-    // as it otherwise will not be picked up by the id_ rule (See also derived rule below)
-    : SUM
-    | AVG
-    | MIN
-    | COUNT
-    | CURRENT_TIMESTAMP
-    | CURRENT_TIME
-    | CURRENT_DATE
-    | UPPER
-    | LOWER
-    | TO_BOOLEAN
-    | IDENTIFIER
-    | FLATTEN
-    | SPLIT_TO_TABLE
-    | CAST
-    | TRY_CAST
-    | ANY_VALUE
-    | GETDATE
+    | ~(
+          ALL
+        | ALTER
+        | AND
+        | ANY
+        | AS
+        | BETWEEN
+        | BY
+        | CHECK
+        | COLUMN
+        | CONNECT
+        | CREATE
+        | CROSS
+        | CURRENT
+        | DELETE
+        | DIRECTED
+        | DISTINCT
+        | DROP
+        | ELSE
+        | EXCEPT
+        | EXISTS
+        | FALSE
+        | FOR
+        | FROM
+        | FULL
+        | GRANT
+        | GROUP
+        | HAVING
+        | IN
+        | INCREMENT
+        | INNER
+        | INSERT
+        | INTERSECT
+        | INTO
+        | IS
+        | LATERAL
+        | MINUS_
+        | NATURAL
+        | NOT
+        | NULL_
+        | OF
+        | ON
+        | OR
+        | QUALIFY
+        | REVOKE
+        | RLIKE
+        | ROW
+        | ROWS
+        | SAMPLE
+        | SELECT
+        | SET
+        | SOME
+        | START
+        | TABLE
+        | TABLESAMPLE
+        | THEN
+        | TO
+        | TRUE
+        | UNION
+        | UNIQUE
+        | UPDATE
+        | USING
+        | WHERE
+        | WITH
+        | AAD_PROVISIONER_Q
+        | ARRAY_Q
+        | ARROW
+        | ASSOC
+        | AT
+        | AT_Q
+        | AUTO_Q
+        | AVRO_Q
+        | AZURE_CSE_Q
+        | AZURE_PATH
+        | AZURE_Q
+        | BOTH_Q
+        | CHAR_LITERAL
+        | COLON
+        | COLON_COLON
+        | COMMA
+        | CSV_Q
+        | DBL_DOLLAR
+        | DECIMAL
+        | DIVIDE
+        | DOLLAR
+        | DOT
+        | DOUBLE_QUOTE_BLANK
+        | DOUBLE_QUOTE_ID
+        | EQ
+        | FILE_PATH
+        | FLOAT
+        | FLOW
+        | GCS_PATH
+        | GCS_SSE_KMS_Q
+        | GE
+        | GENERIC_Q
+        | GENERIC_SCIM_PROVISIONER_Q
+        | GT
+        | HALF_AWAY_FROM_ZERO_Q
+        | HALF_TO_EVEN_Q
+        | ID
+        | ID2
+        | JSON_Q
+        | LCB
+        | LE
+        | LINE_COMMENT
+        | LINE_COMMENT_2
+        | LR_BRACKET
+        | LSB
+        | LT
+        | LTGT
+        | MINUS
+        | MODULE
+        | NE
+        | NONE_Q
+        | OBJECT_Q
+        | OKTA_PROVISIONER_Q
+        | OKTA_Q
+        | ORC_Q
+        | PARQUET_Q
+        | PIPE_PIPE
+        | PLUS
+        | RCB
+        | REAL
+        | RR_BRACKET
+        | RSB
+        | S3
+        | S3GOV_PATH
+        | S3_PATH
+        | SEMI
+        | SINGLE_QUOTE
+        | SNOWFLAKE_FULL_Q
+        | SNOWFLAKE_SSE_Q
+        | SNOWPARK_OPTIMIZED
+        | SPACE
+        | SQL_COMMENT
+        | STAR
+        | STRING
+        | TILDA
+        | XML_Q
+    )
     ;
 
 //TODO : Split builtin between NoParam func,special_builtin_func (like CAST), unary_builtin_function and unary_or_binary_builtin_function for better AST
@@ -4364,7 +4259,9 @@ expr
     : object_name DOT NEXTVAL
     | expr LSB expr RSB //array access
     | expr COLON expr   //json access
-    | expr DOT (VALUE | expr)
+    // Snowflake accepts a reserved word as a VARIANT path key: v:from, v:a.from
+    | expr COLON reserved_word
+    | expr DOT (VALUE | expr | reserved_word)
     | expr COLLATE string
     | case_expression
     | iff_expr
@@ -4393,6 +4290,73 @@ expr
     | expr NOT? RLIKE expr
     | expr NOT? (LIKE | ILIKE) ANY LR_BRACKET expr (COMMA expr)* RR_BRACKET (ESCAPE expr)?
     | primitive_expression //Should be latest rule as it's nearly a catch all
+    ;
+
+// The words that id_ excludes. Keep this list and the first part of the excluded set in id_ the same.
+reserved_word
+    : ALL
+    | ALTER
+    | AND
+    | ANY
+    | AS
+    | BETWEEN
+    | BY
+    | CHECK
+    | COLUMN
+    | CONNECT
+    | CREATE
+    | CROSS
+    | CURRENT
+    | DELETE
+    | DIRECTED
+    | DISTINCT
+    | DROP
+    | ELSE
+    | EXCEPT
+    | EXISTS
+    | FALSE
+    | FOR
+    | FROM
+    | FULL
+    | GRANT
+    | GROUP
+    | HAVING
+    | IN
+    | INCREMENT
+    | INNER
+    | INSERT
+    | INTERSECT
+    | INTO
+    | IS
+    | LATERAL
+    | MINUS_
+    | NATURAL
+    | NOT
+    | NULL_
+    | OF
+    | ON
+    | OR
+    | QUALIFY
+    | REVOKE
+    | RLIKE
+    | ROW
+    | ROWS
+    | SAMPLE
+    | SELECT
+    | SET
+    | SOME
+    | START
+    | TABLE
+    | TABLESAMPLE
+    | THEN
+    | TO
+    | TRUE
+    | UNION
+    | UNIQUE
+    | UPDATE
+    | USING
+    | WHERE
+    | WITH
     ;
 
 lambda_params
@@ -4479,9 +4443,11 @@ vector_element_type
     ;
 
 primitive_expression
-    : DEFAULT //?
+    // A dotted name comes before DEFAULT so DEFAULT.col is column col of table DEFAULT; bare DEFAULT stays the keyword.
+    : id_ ('.' id_)+ // json field access
+    | DEFAULT //?
     | NULL_
-    | id_ ('.' id_)* // json field access
+    | id_
     | id_ '.' STAR
     | full_column_name
     | literal
@@ -4531,13 +4497,15 @@ function_call
     | binary_or_ternary_builtin_function LR_BRACKET expr COMMA expr (COMMA expr)* RR_BRACKET
     | ternary_builtin_function LR_BRACKET expr COMMA expr COMMA expr RR_BRACKET
     | ranking_windowed_function
+    // Before aggregate_function: these names are also valid in id_, and the first matching alternative wins.
+    | list_function LR_BRACKET expr_list RR_BRACKET
+    | length = LEN LR_BRACKET expr RR_BRACKET
     | aggregate_function
     //    | aggregate_windowed_function
     | object_name '(' expr_list? ')'
     | object_name '(' param_assoc_list ')'
-    | list_function LR_BRACKET expr_list RR_BRACKET
     | to_date = ( TO_DATE | DATE) LR_BRACKET expr RR_BRACKET
-    | length = ( LENGTH | LEN) LR_BRACKET expr RR_BRACKET
+    | length = LENGTH LR_BRACKET expr RR_BRACKET
     | TO_BOOLEAN LR_BRACKET expr RR_BRACKET
     | (EXTRACT | DATE_PART) LR_BRACKET id_ FROM expr RR_BRACKET
     ;
@@ -4562,9 +4530,13 @@ ranking_windowed_function
     ;
 
 aggregate_function
-    : id_ '(' DISTINCT? expr_list ')'
+    // Before the id_ alternatives: LISTAGG is also valid in id_, and the first matching alternative wins.
+    : LISTAGG '(' DISTINCT? expr (COMMA string)? ')' (
+        WITHIN GROUP '(' order_by_clause ')'
+    )?
+    | id_ '(' DISTINCT? expr_list ')'
     | id_ '(' STAR ')'
-    | (LISTAGG | ARRAY_AGG) '(' DISTINCT? expr (COMMA string)? ')' (
+    | ARRAY_AGG '(' DISTINCT? expr (COMMA string)? ')' (
         WITHIN GROUP '(' order_by_clause ')'
     )?
     ;
@@ -4614,9 +4586,11 @@ bracket_expression
     | LR_BRACKET subquery RR_BRACKET
     ;
 
+// The searched form comes first. With CASE as a name, the simple form first makes the fast (SLL) parse
+// stage fail on nested CASE expressions.
 case_expression
-    : CASE expr switch_section+ (ELSE expr)? END
-    | CASE switch_search_condition_section+ (ELSE expr)? END
+    : CASE switch_search_condition_section+ (ELSE expr)? END
+    | CASE expr switch_section+ (ELSE expr)? END
     ;
 
 switch_search_condition_section
@@ -4999,7 +4973,9 @@ group_by_list
     ;
 
 group_by_clause
-    : GROUP BY group_by_list having_clause?
+    // CUBE is a name; this alternative keeps GROUP BY CUBE (...) a grouping clause, not a function call.
+    : GROUP BY CUBE LR_BRACKET group_by_list RR_BRACKET
+    | GROUP BY group_by_list having_clause?
     | GROUP BY (CUBE | GROUPING SETS | ROLLUP) LR_BRACKET group_by_list RR_BRACKET
     | GROUP BY ALL
     ;
