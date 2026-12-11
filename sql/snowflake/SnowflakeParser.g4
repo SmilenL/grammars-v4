@@ -4001,16 +4001,16 @@ id_
     | DOUBLE_QUOTE_ID
     | DOUBLE_QUOTE_BLANK
     | ~(
-          // reserved words
-          ALL
+        // reserved words
+        ALL
         | ALTER
         | AND
         | ANY
         | AS
-        | ASOF
+        | ASOF // as a name, ASOF JOIN fails in SLL mode
         | BETWEEN
         | BY
-        | CASE
+        | CASE // as a name, CASE ... END fails in SLL mode
         | CHECK
         | COLUMN
         | CONNECT
@@ -4065,10 +4065,10 @@ id_
         | UNIQUE
         | UPDATE
         | USING
-        | WHEN
+        | WHEN // same as CASE
         | WHERE
         | WITH
-          // not words
+        // not words
         | AAD_PROVISIONER_Q
         | ARRAY_Q
         | ARROW
@@ -4259,6 +4259,7 @@ expr
     | expr LSB expr RSB //array access
     | expr COLON expr   //json access
     // reserved word as path key: v:from
+    // only after a colon: t.FROM stays an error
     | expr COLON reserved_word
     | expr DOT (VALUE | expr)
     | expr COLLATE string
@@ -4447,7 +4448,7 @@ vector_element_type
 primitive_expression
     // before DEFAULT: DEFAULT.col is a column
     : id_ ('.' id_)+ // json field access
-    | DEFAULT //?
+    | DEFAULT        //?
     | NULL_
     | id_
     | id_ '.' STAR
@@ -4533,14 +4534,10 @@ ranking_windowed_function
 
 aggregate_function
     // first: id_ also matches LISTAGG
-    : LISTAGG '(' DISTINCT? expr (COMMA string)? ')' (
-        WITHIN GROUP '(' order_by_clause ')'
-    )?
+    : LISTAGG '(' DISTINCT? expr (COMMA string)? ')' (WITHIN GROUP '(' order_by_clause ')')?
     | id_ '(' DISTINCT? expr_list ')'
     | id_ '(' STAR ')'
-    | ARRAY_AGG '(' DISTINCT? expr (COMMA string)? ')' (
-        WITHIN GROUP '(' order_by_clause ')'
-    )?
+    | ARRAY_AGG '(' DISTINCT? expr (COMMA string)? ')' (WITHIN GROUP '(' order_by_clause ')')?
     ;
 
 //rows_range
