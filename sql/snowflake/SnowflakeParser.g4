@@ -3993,20 +3993,16 @@ id_fn
     | IDENTIFIER '(' id_ ')'
     ;
 
-// A name. Snowflake lets almost every keyword be a name, so this rule accepts every token except the
-// reserved words (the reserved_word rule) and the tokens that are not words: operators, punctuation,
-// literals, comments, and quoted constants. A new lexer keyword is a name with no edit here. A new token
-// that is not a word must be added to the excluded set.
-//
-// CASE and WHEN are not in the excluded set, so they are names. Snowflake accepts them as names after a
-// dot and in key lists. The parser then needs more lookahead to tell a CASE expression from a column
-// named CASE. To get that speed back, add CASE and WHEN to the excluded set.
 id_
+    // Any token is a name, except reserved words and tokens that are not words.
+    // Add a new operator or literal token to the excluded set.
+    // CASE and WHEN are names; exclude them for faster parsing.
     : ID
     | ID2
     | DOUBLE_QUOTE_ID
     | DOUBLE_QUOTE_BLANK
     | ~(
+          // reserved words
           ALL
         | ALTER
         | AND
@@ -4070,6 +4066,7 @@ id_
         | USING
         | WHERE
         | WITH
+          // not words
         | AAD_PROVISIONER_Q
         | ARRAY_Q
         | ARROW
@@ -4259,7 +4256,7 @@ expr
     : object_name DOT NEXTVAL
     | expr LSB expr RSB //array access
     | expr COLON expr   //json access
-    // Snowflake accepts a reserved word as a VARIANT path key: v:from, v:a.from
+    // reserved word as path key: v:from, v:a.from
     | expr COLON reserved_word
     | expr DOT (VALUE | expr | reserved_word)
     | expr COLLATE string
@@ -4292,8 +4289,8 @@ expr
     | primitive_expression //Should be latest rule as it's nearly a catch all
     ;
 
-// The words that id_ excludes. Keep this list and the first part of the excluded set in id_ the same.
 reserved_word
+    // Same words as the first group in id_. Keep both in sync.
     : ALL
     | ALTER
     | AND
@@ -4443,7 +4440,7 @@ vector_element_type
     ;
 
 primitive_expression
-    // A dotted name comes before DEFAULT so DEFAULT.col is column col of table DEFAULT; bare DEFAULT stays the keyword.
+    // before DEFAULT: DEFAULT.col is a column
     : id_ ('.' id_)+ // json field access
     | DEFAULT //?
     | NULL_
@@ -4497,7 +4494,7 @@ function_call
     | binary_or_ternary_builtin_function LR_BRACKET expr COMMA expr (COMMA expr)* RR_BRACKET
     | ternary_builtin_function LR_BRACKET expr COMMA expr COMMA expr RR_BRACKET
     | ranking_windowed_function
-    // Before aggregate_function: these names are also valid in id_, and the first matching alternative wins.
+    // before aggregate_function: id_ also matches these names
     | list_function LR_BRACKET expr_list RR_BRACKET
     | length = LEN LR_BRACKET expr RR_BRACKET
     | aggregate_function
@@ -4530,7 +4527,7 @@ ranking_windowed_function
     ;
 
 aggregate_function
-    // Before the id_ alternatives: LISTAGG is also valid in id_, and the first matching alternative wins.
+    // first: id_ also matches LISTAGG
     : LISTAGG '(' DISTINCT? expr (COMMA string)? ')' (
         WITHIN GROUP '(' order_by_clause ')'
     )?
@@ -4586,9 +4583,8 @@ bracket_expression
     | LR_BRACKET subquery RR_BRACKET
     ;
 
-// The searched form comes first. With CASE as a name, the simple form first makes the fast (SLL) parse
-// stage fail on nested CASE expressions.
 case_expression
+    // searched form first: CASE is also a name
     : CASE switch_search_condition_section+ (ELSE expr)? END
     | CASE expr switch_section+ (ELSE expr)? END
     ;
@@ -4973,7 +4969,7 @@ group_by_list
     ;
 
 group_by_clause
-    // CUBE is a name; this alternative keeps GROUP BY CUBE (...) a grouping clause, not a function call.
+    // first: CUBE is also a name
     : GROUP BY CUBE LR_BRACKET group_by_list RR_BRACKET
     | GROUP BY group_by_list having_clause?
     | GROUP BY (CUBE | GROUPING SETS | ROLLUP) LR_BRACKET group_by_list RR_BRACKET
