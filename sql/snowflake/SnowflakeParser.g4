@@ -4256,11 +4256,8 @@ expr_list_sorted
 
 expr
     : object_name DOT NEXTVAL
-    | expr LSB expr RSB //array access
-    | expr COLON expr   //json access
-    // path with a reserved word as a key: v:from, v:a.from
-    // only after a colon: t.FROM stays an error
-    | expr COLON reserved_path
+    | expr LSB expr RSB    //array access
+    | expr COLON json_path //json access
     | expr DOT (VALUE | expr)
     | expr COLLATE string
     | case_expression
@@ -4292,14 +4289,14 @@ expr
     | primitive_expression //Should be latest rule as it's nearly a catch all
     ;
 
-reserved_path
-    // ends with a reserved word: v:from, v:a.from, v:a[0].from
-    : (id_ path_step* DOT)? reserved_word (path_step* DOT reserved_word)*
+json_path
+    // any word is a key, also a reserved one: v:from, v:a.from, v:a[0].from
+    : json_key (DOT json_key | LSB expr RSB)*
     ;
 
-path_step
-    : DOT id_
-    | LSB expr RSB
+json_key
+    : id_
+    | reserved_word
     ;
 
 reserved_word
